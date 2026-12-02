@@ -26,12 +26,7 @@ func solve(in []byte) (int, int) {
 		// bits 2-4 of ascii code used to discriminate and magic number maps those in the right order
 		index := byte(int(0x2501034>>(ch&0x1c)) & 0x7)
 		hasChars |= 1 << index
-
-		move := (index - byte(lastP1) + 6) % 6
-		if move == 0 {
-			move = 6
-		}
-		p1 += int(move)
+		p1 += int(0x543216543210>>((index+6-lastP1)<<2)) & 0xf
 		lastP1 = index
 	}
 
