@@ -18,7 +18,7 @@ func main() {
 
 func solve(in []byte) (int, int) {
 	p1 := 0
-	combined := make([]byte, 0, len(in))
+	combined := make([]byte, 0, 25000)
 	start := 0
 	for i := 0; i < len(in); i++ {
 		ch := in[i]
