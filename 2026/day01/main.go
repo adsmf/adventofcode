@@ -20,8 +20,8 @@ func main() {
 }
 
 func solve() (int, int) {
-	counts := map[int]int{}
-	vals := []int{}
+	counts := [1000]int{}
+	vals := make([]int, 0, 1000)
 	utils.EachInteger(input, func(index, value int) (done bool) {
 		counts[value]++
 		if counts[value] == 1 {
