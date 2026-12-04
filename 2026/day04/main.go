@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 
 	"github.com/adsmf/adventofcode/utils"
 )
@@ -22,12 +23,21 @@ func solve(in string) (int, int) {
 	p1 := 0
 	combined := ""
 	utils.EachLine(in, func(index int, line string) (done bool) {
+		line = remap(line)
 		combined += line
 		mi := minInstructions(line)
 		p1 += mi
 		return false
 	})
 	return p1, minInstructions(combined)
+}
+
+func remap(line string) string {
+	return strings.Map(func(ch rune) rune {
+		//   slot: 7(?) 6(y) 5(v) 4(r) 3(o) 2(-) 1(g) 0(b)
+		//   out:   3f   04   20   01   02   00   08   10
+		return rune(byte(uint64(0x3f04200102000810) >> ((ch & 0x1c) << 1)))
+	}, line)
 }
 
 func minInstructions(in string) int {
@@ -41,10 +51,11 @@ func minInstructions(in string) int {
 		valid := true
 		for i := len(prefix) + interval; i < len(in); i += interval {
 			chAt := in[i]
-			if chAt != ch && chAt != '?' {
+			if chAt&ch == 0 {
 				valid = false
 				break
 			}
+			ch &= chAt
 		}
 		if valid {
 			next := searchEntry{prefix + string(ch), interval}
@@ -66,21 +77,13 @@ func minInstructions(in string) int {
 			}
 			continue
 		}
-		var nextChars []byte
-		switch in[kSize] {
-		case '?':
-			nextChars = []byte("roygbv")
-		default:
-			nextChars = []byte(in[kSize : kSize+1])
-		}
-		for _, ch := range nextChars {
-			if kInt == 0 {
-				for kInt := len(in); kInt > 0; kInt-- {
-					addIfValid(cur.known, kInt, ch)
-				}
-			} else {
+		ch := in[kSize]
+		if kInt == 0 {
+			for kInt := len(in); kInt > 0; kInt-- {
 				addIfValid(cur.known, kInt, ch)
 			}
+		} else {
+			addIfValid(cur.known, kInt, ch)
 		}
 	}
 	return best.interval
