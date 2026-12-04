@@ -21,15 +21,15 @@ func main() {
 
 func solve(in string) (int, int) {
 	p1 := 0
-	combined := ""
+	combined := strings.Builder{}
 	utils.EachLine(in, func(index int, line string) (done bool) {
 		line = remap(line)
-		combined += line
+		combined.WriteString(line)
 		mi := minInstructions(line)
 		p1 += mi
 		return false
 	})
-	return p1, minInstructions(combined)
+	return p1, minInstructions(combined.String())
 }
 
 func remap(line string) string {
@@ -41,52 +41,26 @@ func remap(line string) string {
 }
 
 func minInstructions(in string) int {
-	type searchEntry struct {
-		known    string
-		interval int
+	for kInt := 1; kInt < len(in); kInt++ {
+		if isValid(in, kInt) {
+			return kInt
+		}
 	}
-	open := []searchEntry{{}}
+	return len(in)
+}
 
-	addIfValid := func(prefix string, interval int, ch byte) {
-		valid := true
-		for i := len(prefix) + interval; i < len(in); i += interval {
+func isValid(in string, interval int) bool {
+	for start := 0; start < interval; start++ {
+		ch := in[start]
+		for i := start + interval; i < len(in); i += interval {
 			chAt := in[i]
 			if chAt&ch == 0 {
-				valid = false
-				break
+				return false
 			}
 			ch &= chAt
 		}
-		if valid {
-			next := searchEntry{prefix + string(ch), interval}
-			open = append(open, next)
-		}
 	}
-
-	var cur searchEntry
-	best := searchEntry{in, len(in)}
-	for len(open) > 0 {
-		cur, open = open[len(open)-1], open[:len(open)-1]
-		kSize, kInt := len(cur.known), cur.interval
-		if best.interval <= kInt {
-			continue
-		}
-		if kInt > 0 && kSize == kInt {
-			if best.interval >= kInt {
-				best = cur
-			}
-			continue
-		}
-		ch := in[kSize]
-		if kInt == 0 {
-			for kInt := len(in); kInt > 0; kInt-- {
-				addIfValid(cur.known, kInt, ch)
-			}
-		} else {
-			addIfValid(cur.known, kInt, ch)
-		}
-	}
-	return best.interval
+	return true
 }
 
 var benchmark = false
