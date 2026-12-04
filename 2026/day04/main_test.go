@@ -31,7 +31,7 @@ func TestPart1Examples(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.barcode, func(t *testing.T) {
-			actual := minInstructions(remap(test.barcode))
+			actual, _ := solve([]byte(test.barcode))
 			require.Equal(t, test.expect, actual)
 			// Assertions here
 		})
