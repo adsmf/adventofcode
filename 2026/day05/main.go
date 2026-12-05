@@ -49,8 +49,8 @@ func sumFound(found *foundSet) int {
 }
 
 func search(open, next []uint32, ops []Operation, found *foundSet) ([]uint32, []uint32) {
-	for _, val := range open {
-		for _, op := range ops {
+	for _, op := range ops {
+		for _, val := range open {
 			newVal := op.Apply(val)
 			if newVal <= 9999 && !found[newVal] {
 				found[newVal] = true
