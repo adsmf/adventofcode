@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/adsmf/adventofcode/utils"
-	"golang.org/x/exp/constraints"
 )
 
 //go:embed input.txt
@@ -49,16 +48,72 @@ func sumFound(found *foundSet) int {
 }
 
 func search(open, next []uint32, ops []Operation, found *foundSet) ([]uint32, []uint32) {
+	addFound := func(newVal uint32) {
+		if newVal <= 9999 && !found[newVal] {
+			found[newVal] = true
+			next = append(next, newVal)
+		}
+	}
 	for _, op := range ops {
-		for _, val := range open {
-			newVal := op.Apply(val)
-			if newVal <= 9999 && !found[newVal] {
-				found[newVal] = true
-				next = append(next, newVal)
+		arg1 := uint32(op.arg1)
+		switch op.id {
+		case opType:
+			for _, val := range open {
+				addFound(val*10 + arg1)
 			}
+		case opMultiply:
+			for _, val := range open {
+				addFound(val * arg1)
+			}
+		case opDivide:
+			for _, val := range open {
+				addFound(val / arg1)
+			}
+		case opDelete:
+			for _, val := range open {
+				addFound(val / 10)
+			}
+		case opOctal:
+			for _, val := range open {
+				addFound(toOctal(val))
+			}
+		case opReplace:
+			arg2 := uint32(op.arg2)
+			for _, val := range open {
+				addFound(replaceDigit(val, arg1, arg2))
+			}
+		default:
+			panic("Unhandled")
 		}
 	}
 	return next, open[0:0]
+}
+
+//go:noinline
+func toOctal(val uint32) uint32 {
+	out, mul := uint32(0), uint32(1)
+	for ; val > 0; val /= 8 {
+		out += val % 8 * mul
+		mul *= 10
+	}
+	return out
+}
+
+//go:noinline
+func replaceDigit(val, from, to uint32) uint32 {
+	if val == 0 && from == 0 {
+		return to
+	}
+	out, mul := uint32(0), uint32(1)
+	for ; val > 0; val /= 10 {
+		d := val % 10
+		if d == from {
+			d = to
+		}
+		out += d * mul
+		mul *= 10
+	}
+	return out
 }
 
 func loadOps(in string) ([10]Operation, int) {
@@ -108,42 +163,6 @@ type Operation struct {
 	id   operationID
 	arg1 int
 	arg2 int
-}
-
-func (o Operation) Apply[T constraints.Integer](in T) T {
-	switch o.id {
-	case opType:
-		return in*10 + T(o.arg1)
-	case opMultiply:
-		return in * T(o.arg1)
-	case opDivide:
-		return in / T(o.arg1)
-	case opDelete:
-		return in / 10
-	case opOctal:
-		out, mul := T(0), T(1)
-		for ; in > 0; in /= 8 {
-			out += T(in%8) * mul
-			mul *= 10
-		}
-		return out
-	case opReplace:
-		if in == 0 && o.arg1 == 0 {
-			return T(o.arg2)
-		}
-		out, mul := T(0), T(1)
-		for ; in > 0; in /= 10 {
-			d := in % 10
-			if d == T(o.arg1) {
-				d = T(o.arg2)
-			}
-			out += d * T(mul)
-			mul *= 10
-		}
-		return out
-	default:
-		panic("Unhandled")
-	}
 }
 
 func (o Operation) String() string {
