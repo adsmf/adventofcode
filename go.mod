@@ -1,6 +1,6 @@
 module github.com/adsmf/adventofcode
 
-go 1.25
+go 1.27
 
 require (
 	github.com/gdamore/tcell/v2 v2.6.0

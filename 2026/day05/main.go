@@ -5,14 +5,13 @@ import (
 	"fmt"
 
 	"github.com/adsmf/adventofcode/utils"
+	"golang.org/x/exp/constraints"
 )
 
 //go:embed input.txt
 var input string
 
 func main() {
-	// p1 := part1(input)
-	// p2 := part2(input)
 	p1, p2 := solve(input)
 	if !benchmark {
 		fmt.Printf("Part 1: %d\n", p1)
@@ -21,12 +20,12 @@ func main() {
 }
 
 func solve(in string) (int, int) {
-	ops := loadOps(in)
-	foundP1 := make(map[int]bool, 100)
-	foundP2 := make(map[int]bool, 10000)
+	ops, numOps := loadOps(in)
+	foundP1 := [10000]bool{}
+	foundP2 := [10000]bool{}
 	type searchEntry struct {
-		val        int
-		len        int
+		val        uint32
+		len        uint8
 		inv1, inv2 bool
 	}
 	open := make([]searchEntry, 0, 3000)
@@ -34,7 +33,8 @@ func solve(in string) (int, int) {
 	open = append(open, searchEntry{})
 	for len(open) > 0 {
 		for _, se := range open {
-			for _, op := range ops {
+			for opIdx := range numOps {
+				op := ops[opIdx]
 				ne := searchEntry{
 					len: se.len + 1,
 					val: op.Apply(se.val),
@@ -57,54 +57,57 @@ func solve(in string) (int, int) {
 		}
 		open, next = next, open[0:0]
 	}
-	p1 := 0
-	for val := range foundP1 {
-		p1 += val
-	}
-	p2 := 0
-	for val := range foundP2 {
-		p2 += val
+	p1, p2 := 0, 0
+	for i := range 10000 {
+		if foundP1[i] {
+			p1 += i
+		}
+		if foundP2[i] {
+			p2 += i
+		}
 	}
 	return p1, p2
 }
 
-func loadOps(in string) []Operation {
-	ops := make([]Operation, 0, 10)
+func loadOps(in string) ([10]Operation, int) {
+	ops := [10]Operation{}
+	numOps := 0
 
 	utils.EachSection(in, ' ', func(index int, value string) (done bool) {
+		numOps++
 		switch value[2] {
 		case ']':
-			ops = append(ops, Operation{
+			ops[index] = Operation{
 				id:   opType,
 				arg1: int(value[1] - '0'),
-			})
+			}
 		case '-':
-			ops = append(ops, Operation{
+			ops[index] = Operation{
 				id:   opReplace,
 				arg1: int(value[1] - '0'),
 				arg2: int(value[4] - '0'),
-			})
+			}
 		case 'c':
-			ops = append(ops, Operation{id: opOctal})
+			ops[index] = Operation{id: opOctal}
 		case 'k':
-			ops = append(ops, Operation{id: opDelete})
+			ops[index] = Operation{id: opDelete}
 		default:
 			switch value[1] {
 			case '*':
-				ops = append(ops, Operation{
+				ops[index] = Operation{
 					id:   opMultiply,
 					arg1: int(value[2] - '0'),
-				})
+				}
 			case '/':
-				ops = append(ops, Operation{
+				ops[index] = Operation{
 					id:   opDivide,
 					arg1: int(value[2] - '0'),
-				})
+				}
 			}
 		}
 		return false
 	})
-	return ops
+	return ops, numOps
 }
 
 type Operation struct {
@@ -113,34 +116,34 @@ type Operation struct {
 	arg2 int
 }
 
-func (o Operation) Apply(in int) int {
+func (o Operation) Apply[T constraints.Integer](in T) T {
 	switch o.id {
 	case opType:
-		return in*10 + o.arg1
+		return in*10 + T(o.arg1)
 	case opMultiply:
-		return in * o.arg1
+		return in * T(o.arg1)
 	case opDivide:
-		return in / o.arg1
+		return in / T(o.arg1)
 	case opDelete:
 		return in / 10
 	case opOctal:
-		out, mul := 0, 1
+		out, mul := T(0), T(1)
 		for ; in > 0; in /= 8 {
-			out += (in % 8) * mul
+			out += T(in%8) * mul
 			mul *= 10
 		}
 		return out
 	case opReplace:
 		if in == 0 && o.arg1 == 0 {
-			return o.arg2
+			return T(o.arg2)
 		}
-		out, mul := 0, 1
+		out, mul := T(0), T(1)
 		for ; in > 0; in /= 10 {
 			d := in % 10
-			if d == o.arg1 {
-				d = o.arg2
+			if d == T(o.arg1) {
+				d = T(o.arg2)
 			}
-			out += d * mul
+			out += d * T(mul)
 			mul *= 10
 		}
 		return out
