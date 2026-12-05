@@ -25,22 +25,20 @@ func solve(in string) (int, int) {
 	foundP2 := [10000]bool{}
 	type searchEntry struct {
 		val        uint32
-		len        uint8
 		inv1, inv2 bool
 	}
 	open := make([]searchEntry, 0, 3000)
 	next := make([]searchEntry, 0, 3000)
 	open = append(open, searchEntry{})
-	for len(open) > 0 {
+	for depth := 1; len(open) > 0; depth++ {
 		for _, se := range open {
 			for opIdx := range numOps {
 				op := ops[opIdx]
 				ne := searchEntry{
-					len: se.len + 1,
 					val: op.Apply(se.val),
 				}
 				add := false
-				ne.inv1 = se.inv1 || ne.len > 3
+				ne.inv1 = se.inv1 || depth > 3
 				ne.inv2 = se.inv2 || ne.val > 9999
 				if !ne.inv1 && !foundP1[ne.val] {
 					foundP1[ne.val] = true
