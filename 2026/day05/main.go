@@ -20,51 +20,45 @@ func main() {
 }
 
 func solve(in string) (int, int) {
-	ops, numOps := loadOps(in)
-	foundP1 := [10000]bool{}
-	foundP2 := [10000]bool{}
-	type searchEntry struct {
-		val        uint32
-		inv1, inv2 bool
+	opsRaw, numOps := loadOps(in)
+	ops := opsRaw[:numOps]
+	found := foundSet{}
+
+	open := make([]uint32, 0, 3000)
+	next := make([]uint32, 0, 3000)
+	open = append(open, 0)
+
+	for range 3 {
+		open, next = search(open, next, ops, &found)
 	}
-	open := make([]searchEntry, 0, 3000)
-	next := make([]searchEntry, 0, 3000)
-	open = append(open, searchEntry{})
-	for depth := 1; len(open) > 0; depth++ {
-		for _, se := range open {
-			for opIdx := range numOps {
-				op := ops[opIdx]
-				ne := searchEntry{
-					val: op.Apply(se.val),
-				}
-				add := false
-				ne.inv1 = se.inv1 || depth > 3
-				ne.inv2 = se.inv2 || ne.val > 9999
-				if !ne.inv1 && !foundP1[ne.val] {
-					foundP1[ne.val] = true
-					add = true
-				}
-				if !ne.inv2 && !foundP2[ne.val] {
-					foundP2[ne.val] = true
-					add = true
-				}
-				if add {
-					next = append(next, ne)
-				}
+	p1 := sumFound(&found)
+	for len(open) > 0 {
+		open, next = search(open, next, ops, &found)
+	}
+	return p1, sumFound(&found)
+}
+
+func sumFound(found *foundSet) int {
+	total := 0
+	for i, f := range found {
+		if f {
+			total += i
+		}
+	}
+	return total
+}
+
+func search(open, next []uint32, ops []Operation, found *foundSet) ([]uint32, []uint32) {
+	for _, val := range open {
+		for _, op := range ops {
+			newVal := op.Apply(val)
+			if newVal <= 9999 && !found[newVal] {
+				found[newVal] = true
+				next = append(next, newVal)
 			}
 		}
-		open, next = next, open[0:0]
 	}
-	p1, p2 := 0, 0
-	for i := range 10000 {
-		if foundP1[i] {
-			p1 += i
-		}
-		if foundP2[i] {
-			p2 += i
-		}
-	}
-	return p1, p2
+	return next, open[0:0]
 }
 
 func loadOps(in string) ([10]Operation, int) {
@@ -107,6 +101,8 @@ func loadOps(in string) ([10]Operation, int) {
 	})
 	return ops, numOps
 }
+
+type foundSet [10000]bool
 
 type Operation struct {
 	id   operationID
