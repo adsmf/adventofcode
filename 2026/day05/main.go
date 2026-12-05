@@ -3,8 +3,6 @@ package main
 import (
 	_ "embed"
 	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/adsmf/adventofcode/utils"
 )
@@ -126,12 +124,25 @@ func (o Operation) Apply(in int) int {
 	case opDelete:
 		return in / 10
 	case opOctal:
-		out, _ := strconv.Atoi(strconv.FormatInt(int64(in), 8))
+		out, mul := 0, 1
+		for ; in > 0; in /= 8 {
+			out += (in % 8) * mul
+			mul *= 10
+		}
 		return out
 	case opReplace:
-		rep := strconv.FormatInt(int64(in), 10)
-		rep = strings.ReplaceAll(rep, strconv.FormatInt(int64(o.arg1), 10), strconv.FormatInt(int64(o.arg2), 10))
-		out, _ := strconv.Atoi(rep)
+		if in == 0 && o.arg1 == 0 {
+			return o.arg2
+		}
+		out, mul := 0, 1
+		for ; in > 0; in /= 10 {
+			d := in % 10
+			if d == o.arg1 {
+				d = o.arg2
+			}
+			out += d * mul
+			mul *= 10
+		}
 		return out
 	default:
 		panic("Unhandled")
