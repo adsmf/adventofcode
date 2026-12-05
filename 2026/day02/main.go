@@ -22,11 +22,9 @@ func solve(in []byte) (int, int) {
 	lastP1 := byte(0)
 	hasChars := byte(0)
 	for _, ch := range in {
-		// remap roygbv to 0-5 respectively
-		// bits 2-4 of ascii code used to discriminate and magic number maps those in the right order
-		index := byte(int(0x2501034>>(ch&0x1c)) & 0x7)
-		hasChars |= 1 << index
-		p1 += int(0x543216543210>>((index+6-lastP1)<<2)) & 0xf
+		index := colourIndex[ch]
+		hasChars |= 1 << (index & 7)
+		p1 += int(steps[(lastP1<<3|index)&63])
 		lastP1 = index
 	}
 
@@ -39,5 +37,21 @@ func solve(in []byte) (int, int) {
 
 	return p1, p2
 }
+
+var steps = func() (lut [64]byte) {
+	for from := range 6 {
+		for to := range 6 {
+			lut[from<<3|to] = byte((to-from+5)%6 + 1)
+		}
+	}
+	return
+}()
+
+var colourIndex = func() (lut [256]byte) {
+	for i, ch := range "roygbv" {
+		lut[ch] = byte(i)
+	}
+	return
+}()
 
 var benchmark = false
