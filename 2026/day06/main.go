@@ -22,18 +22,22 @@ func solve(in []byte) (int, point) {
 	g.load(in)
 	grid := lightGrid{}
 	buildGrid(g, &grid)
-	p2 := place2026(&grid, []anchor{
-		{1, point{47, 30}},
-		{2, point{29, 59}},
-		{3, point{56, 35}},
-	})
+	p2 := findTargetCoord(
+		&grid,
+		[]anchor{
+			{1, point{47, 30}},
+			{2, point{29, 59}},
+			{3, point{56, 35}},
+		},
+		2026,
+	)
 
 	mid := grid.size / 2
 	p1 := int(grid.at(mid, mid))
 	return p1, p2
 }
 
-func place2026(grid *lightGrid, anchors []anchor) point {
+func findTargetCoord(grid *lightGrid, anchors []anchor, targetID nodeID) point {
 	local := [maxID + 1]point{}
 	for i, id := range grid.cells[:grid.size*grid.size] {
 		local[id] = point{i % grid.size, i / grid.size}
@@ -64,10 +68,10 @@ func place2026(grid *lightGrid, anchors []anchor) point {
 		if !valid {
 			continue
 		}
-		pos2026 := transform(orientation, local[2026])
-		pos2026.x += offset.x
-		pos2026.y += offset.y
-		return pos2026
+		posTarget := transform(orientation, local[targetID])
+		posTarget.x += offset.x
+		posTarget.y += offset.y
+		return posTarget
 	}
 	panic("unable to orient")
 }
