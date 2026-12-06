@@ -4,8 +4,6 @@ import (
 	_ "embed"
 	"fmt"
 	"math"
-
-	"github.com/adsmf/adventofcode/utils"
 )
 
 //go:embed input.txt
@@ -88,21 +86,29 @@ type lightGraph struct {
 func (g *lightGraph) load(in string) {
 	link := func(a, b nodeID) {
 		g.adj[a][g.neighbourCount[a]] = b
+		g.adj[b][g.neighbourCount[b]] = a
 		g.neighbourCount[a]++
+		g.neighbourCount[b]++
 	}
-	utils.EachLine(in, func(_ int, line string) (done bool) {
-		var from nodeID
-		utils.EachInteger(line, func(index int, val int) (done bool) {
-			if index == 0 {
-				from = nodeID(val)
-				return false
-			}
-			link(from, nodeID(val))
-			link(nodeID(val), from)
-			return false
-		})
-		return false
-	})
+
+	accumulator := 0
+	from := nodeID(0)
+	for _, ch := range in {
+		switch ch {
+		case '-':
+			from = nodeID(accumulator)
+			accumulator = 0
+		case ',':
+			link(from, nodeID(accumulator))
+			accumulator = 0
+		case '\n':
+			link(from, nodeID(accumulator))
+			accumulator = 0
+			from = 0
+		default:
+			accumulator = accumulator*10 + int(ch-'0')
+		}
+	}
 	for _, d := range g.neighbourCount {
 		if d > 0 {
 			g.nodeCount++
