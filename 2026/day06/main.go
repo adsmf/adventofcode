@@ -88,11 +88,13 @@ type lightGraph struct {
 }
 
 func (g *lightGraph) load(in []byte) {
-	link := func(a, b nodeID) {
+	linkOne := func(a, b nodeID) {
 		g.adj[a][g.neighbourCount[a]] = b
-		g.adj[b][g.neighbourCount[b]] = a
 		g.neighbourCount[a]++
-		g.neighbourCount[b]++
+	}
+	link := func(a, b nodeID) {
+		linkOne(a, b)
+		linkOne(b, a)
 	}
 
 	accumulator := 0
