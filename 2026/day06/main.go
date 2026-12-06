@@ -7,7 +7,7 @@ import (
 )
 
 //go:embed input.txt
-var input string
+var input []byte
 
 func main() {
 	p1, p2 := solve(input)
@@ -17,7 +17,7 @@ func main() {
 	}
 }
 
-func solve(in string) (int, point) {
+func solve(in []byte) (int, point) {
 	g := &lightGraph{}
 	g.load(in)
 	grid := lightGrid{}
@@ -83,7 +83,7 @@ type lightGraph struct {
 	size           int
 }
 
-func (g *lightGraph) load(in string) {
+func (g *lightGraph) load(in []byte) {
 	link := func(a, b nodeID) {
 		g.adj[a][g.neighbourCount[a]] = b
 		g.adj[b][g.neighbourCount[b]] = a
