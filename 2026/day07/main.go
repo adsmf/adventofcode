@@ -3,17 +3,22 @@ package main
 import (
 	_ "embed"
 	"fmt"
-	"strings"
 
 	"github.com/adsmf/adventofcode/utils"
+	"github.com/adsmf/adventofcode/utils/hashing/fnv"
 )
 
 //go:embed input.txt
 var input string
 
 const (
-	maxNodes = 1024
-	maxTerms = 16
+	maxNodes      = 1024
+	maxTerms      = 16
+	nameTableSize = maxNodes << 1
+)
+
+var (
+	system linearSystem
 )
 
 func main() {
@@ -25,21 +30,16 @@ func main() {
 }
 
 func solve() (point, point) {
-	ids := make(map[string]nodeID, maxNodes)
-	idOf := func(name string) nodeID {
-		if id, found := ids[name]; found {
-			return id
-		}
-		id := nodeID(len(ids))
-		ids[name] = id
-		return id
-	}
+	system.reset()
+	names := nameTable{}
+	idOf := names.idOf
 	shovelID, xID := nodeID(-1), nodeID(-1)
-	ls := linearSystem{
-		equations: make([]equation, 0, maxNodes),
-	}
 	utils.EachLine(input, func(index int, line string) (done bool) {
-		words := strings.Split(line, " ")
+		var words [6]string
+		utils.EachSection(line, ' ', func(index int, word string) (done bool) {
+			words[index] = word
+			return false
+		})
 		name := words[0]
 		id := idOf(name)
 		switch name {
@@ -51,30 +51,63 @@ func solve() (point, point) {
 		eq := equation{}
 		switch {
 		case words[2] == "at":
-			pos := utils.GetInts(words[3])
 			eq.addTerm(id, 1)
-			eq.rhs = point{pos[0], pos[1]}
+			eq.rhs = parsePoint(words[3])
 		case words[2] == "between":
 			eq.addTerm(id, 2)
 			eq.addTerm(idOf(words[3]), -1)
 			eq.addTerm(idOf(words[5]), -1)
 		case words[3] == "from":
-			pos := utils.GetInts(words[2])
 			eq.addTerm(id, 1)
 			eq.addTerm(idOf(words[4]), -1)
-			eq.rhs = point{pos[0], pos[1]}
+			eq.rhs = parsePoint(words[2])
 		default:
 			panic(fmt.Sprintf("unhandled line: %s", words))
 		}
-		ls.add(eq)
+		system.add(eq)
 		return false
 	})
-	return ls.resolve(shovelID), ls.resolve(xID)
+	return system.resolve(shovelID), system.resolve(xID)
+}
+
+type nameTable struct {
+	names [nameTableSize]string
+	ids   [nameTableSize]nodeID
+	count int
+}
+
+func (t *nameTable) idOf(name string) nodeID {
+	for slot := fnv.FNV1a_HashBytes32([]byte(name)) & (nameTableSize - 1); ; slot = (slot + 1) & (nameTableSize - 1) {
+		switch t.names[slot] {
+		case name:
+			return t.ids[slot]
+		case "":
+			t.names[slot] = name
+			t.ids[slot] = nodeID(t.count)
+			t.count++
+			return t.ids[slot]
+		}
+	}
+}
+
+func parsePoint(in string) point {
+	var vals [2]int
+	utils.EachInteger(in, func(index, value int) (done bool) {
+		vals[index] = value
+		return false
+	})
+	return point{vals[0], vals[1]}
 }
 
 type linearSystem struct {
-	equations []equation
-	pivot     [maxNodes]int
+	equations    [maxNodes]equation
+	numEquations int
+	pivot        [maxNodes]int
+}
+
+func (ls *linearSystem) reset() {
+	ls.numEquations = 0
+	clear(ls.pivot[:])
 }
 
 func (ls *linearSystem) add(eq equation) {
@@ -86,8 +119,9 @@ func (ls *linearSystem) add(eq equation) {
 		return
 	}
 	newPivot := eq.terms[0].id
-	ls.equations = append(ls.equations, eq)
-	ls.pivot[newPivot] = len(ls.equations)
+	ls.equations[ls.numEquations] = eq
+	ls.numEquations++
+	ls.pivot[newPivot] = ls.numEquations
 }
 
 func (ls *linearSystem) resolve(id nodeID) point {
