@@ -170,10 +170,12 @@ func (e *equation) eliminate(pivot *equation, id nodeID) {
 }
 
 func (e *equation) normalise() {
-	g := utils.GreatestCommonDivisorInt(utils.IntAbs(e.rhs.x), utils.IntAbs(e.rhs.y))
+	g := 0
 	for i := range e.numTerms {
 		g = utils.GreatestCommonDivisorInt(g, utils.IntAbs(e.terms[i].coefficient))
 	}
+	g = utils.GreatestCommonDivisorInt(g, utils.IntAbs(e.rhs.x))
+	g = utils.GreatestCommonDivisorInt(g, utils.IntAbs(e.rhs.y))
 	if g > 1 {
 		for i := range e.numTerms {
 			e.terms[i].coefficient /= g
