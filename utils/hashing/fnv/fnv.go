@@ -16,15 +16,15 @@ const (
 
 //     return hash
 
-func FNV1a_HashBytes32(input []byte) uint32 {
+func FNV1aHash32[T string | []byte](input T) uint32 {
 	hash := fnvo32
 
 	// for each byte_of_data to be hashed do
 	//   hash := hash XOR byte_of_data
 	//   hash := hash × FNV_prime
 
-	for _, b := range input {
-		hash ^= uint32(b)
+	for i := range len(input) {
+		hash ^= uint32(input[i])
 		hash *= fnvp32
 	}
 

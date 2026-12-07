@@ -77,7 +77,7 @@ type nameTable struct {
 }
 
 func (t *nameTable) idOf(name string) nodeID {
-	for slot := fnv.FNV1a_HashBytes32([]byte(name)) & (nameTableSize - 1); ; slot = (slot + 1) & (nameTableSize - 1) {
+	for slot := fnv.FNV1aHash32(name) & (nameTableSize - 1); ; slot = (slot + 1) & (nameTableSize - 1) {
 		switch t.names[slot] {
 		case name:
 			return t.ids[slot]
