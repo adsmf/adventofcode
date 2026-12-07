@@ -78,19 +78,7 @@ type linearSystem struct {
 }
 
 func (ls *linearSystem) add(eq equation) {
-	clean := false
-	for !clean {
-		clean = true
-		for i := range eq.numTerms {
-			t := eq.terms[i]
-			pivotRow := ls.pivot[t.id]
-			if pivotRow != 0 {
-				clean = false
-				eq.eliminate(&ls.equations[pivotRow-1], t.id)
-				break
-			}
-		}
-	}
+	ls.reduce(&eq, noNode)
 	if eq.numTerms == 0 {
 		if eq.rhs != (point{}) {
 			panic("contradiction")
@@ -98,15 +86,13 @@ func (ls *linearSystem) add(eq equation) {
 		return
 	}
 	newPivot := eq.terms[0].id
-	for i := range ls.equations {
-		ls.equations[i].eliminate(&eq, newPivot)
-	}
 	ls.equations = append(ls.equations, eq)
 	ls.pivot[newPivot] = len(ls.equations)
 }
 
 func (ls *linearSystem) resolve(id nodeID) point {
 	eq := ls.equations[ls.pivot[id]-1]
+	ls.reduce(&eq, id)
 	if eq.numTerms != 1 {
 		panic("not fully determined")
 	}
@@ -115,6 +101,20 @@ func (ls *linearSystem) resolve(id nodeID) point {
 		panic("non integral position")
 	}
 	return point{eq.rhs.x / c, eq.rhs.y / c}
+}
+
+func (ls *linearSystem) reduce(eq *equation, keep nodeID) {
+	for reduced := true; reduced; {
+		reduced = false
+		for i := range eq.numTerms {
+			id := eq.terms[i].id
+			if id != keep && ls.pivot[id] != 0 {
+				eq.eliminate(&ls.equations[ls.pivot[id]-1], id)
+				reduced = true
+				break
+			}
+		}
+	}
 }
 
 type equation struct {
@@ -188,6 +188,8 @@ type term struct {
 }
 
 type nodeID int
+
+const noNode nodeID = -1
 
 type point struct{ x, y int }
 
