@@ -12,25 +12,23 @@ import (
 var input string
 
 func main() {
-	p1, p2 := solve(input)
+	seed, start, length := parse(input)
+	p1, p2 := make([]byte, length), make([]byte, length)
+	solve(seed, start, p1, p2)
 	if !benchmark {
-		fmt.Printf("Part 1: %s\n", p1)
-		fmt.Printf("Part 2: %s\n", p2)
+		fmt.Printf("Part 1: %s\n", string(p1))
+		fmt.Printf("Part 2: %s\n", string(p2))
 	}
 }
 
-func solve(in string) (string, string) {
-	seed, start, length := parse(in)
-	p1 := make([]byte, length)
+func solve(seed string, start int, p1, p2 []byte) {
 	for i := range p1 {
 		p1[i] = charAt(seed, start-1+i)
 	}
 	start += 100000000000000
-	p2 := make([]byte, length)
 	for i := range p2 {
 		p2[i] = charAt(seed, start-1+i)
 	}
-	return string(p1), string(p2)
 }
 
 func charAt(seed string, p int) byte {
