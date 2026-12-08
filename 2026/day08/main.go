@@ -52,14 +52,7 @@ func stepAt(seedLen, pos int) (step, offset int) {
 }
 
 func isqrt(x int) int {
-	r := int(math.Sqrt(float64(x)))
-	for r*r > x {
-		r--
-	}
-	for (r+1)*(r+1) <= x {
-		r++
-	}
-	return r
+	return int(math.Sqrt(float64(x)))
 }
 
 func parse(in string) (seed string, start, length int) {
