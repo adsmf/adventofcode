@@ -22,24 +22,33 @@ func main() {
 }
 
 func solve(seed string, start int, p1, p2 []byte) {
-	for i := range p1 {
-		p1[i] = charAt(seed, start-1+i)
-	}
-	start += 100000000000000
-	for i := range p2 {
-		p2[i] = charAt(seed, start-1+i)
+	generate(seed, p1, start-1, forward)
+	generate(seed, p2, start-1+100000000000000, forward)
+}
+
+func generate(seed string, out []byte, pos, direction int) {
+	for len(out) > 0 {
+		if pos < len(seed) {
+			out[0] = seed[pos]
+			out, pos = out[1:], pos+direction
+			continue
+		}
+		step, offset := stepAt(len(seed), pos)
+		remainingInStep := step - offset
+		if direction == backward {
+			remainingInStep = offset + 1
+		}
+		runLen := min(remainingInStep, len(out))
+		sourcePos := 2*step - 2 - offset
+		generate(seed, out[:runLen], sourcePos, -direction)
+		out, pos = out[runLen:], pos+runLen*direction
 	}
 }
 
-func charAt(seed string, p int) byte {
-	l := len(seed)
-	for p >= l {
-		q := p - l
-		n := (isqrt(8*q+1)-1)/2 + 1
-		k := q - n*(n-1)/2
-		p = 2*n - 2 - k
-	}
-	return seed[p]
+func stepAt(seedLen, pos int) (step, offset int) {
+	generatedPos := pos - seedLen
+	step = (isqrt(8*generatedPos+1)-1)/2 + 1
+	return step, generatedPos - step*(step-1)/2
 }
 
 func isqrt(x int) int {
@@ -71,5 +80,10 @@ func parse(in string) (seed string, start, length int) {
 	})
 	return seed, start, length
 }
+
+const (
+	forward  = 1
+	backward = -1
+)
 
 var benchmark = false
