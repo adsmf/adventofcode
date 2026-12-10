@@ -20,31 +20,27 @@ func main() {
 func solve(in []byte) (int, int) {
 	g := grid{}
 	g.load(in)
-	if !g.collapse(nil) {
+	if !g.collapse() {
 		panic("No solution")
 	}
 	p1 := g.score()
 	g.enforceLoop()
-	if !g.collapse(nil) {
+	if !g.collapse() {
 		panic("No loop")
 	}
 	return p1, g.score()
 }
 
 type grid struct {
-	state
+	cells         []options
+	links         []uint8
+	ends          []int
+	sizes         []int
 	width, height int
 	traces        int
 	mustLoop      bool
 	next          []int
 	queued        []bool
-}
-
-type state struct {
-	cells []options
-	links []uint8
-	ends  []int
-	sizes []int
 }
 
 func (g *grid) load(in []byte) {
@@ -73,17 +69,11 @@ func (g *grid) enforceLoop() {
 	}
 }
 
-func (g *grid) collapse(seed []int) bool {
+func (g *grid) collapse() bool {
 	clear(g.queued)
 	g.next = g.next[0:0]
-	if seed == nil {
-		for idx := range g.cells {
-			g.push(idx)
-		}
-	}
-	for _, idx := range seed {
+	for idx := range g.cells {
 		g.push(idx)
-		g.pushAround(idx)
 	}
 	open := []int{}
 	open, g.next = g.next, open
@@ -248,7 +238,6 @@ const (
 	optBlocked
 
 	optAny = optVertical | optHorizontal | optF | opt7 | optL | optJ
-	optMAX = 6
 )
 
 var connections = [...]options{
