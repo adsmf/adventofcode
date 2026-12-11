@@ -14,7 +14,7 @@ func TestPart1Answer(t *testing.T) {
 func BenchmarkPart1(b *testing.B) {
 	inputString := loadInputString()
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		gatherOutputs(inputString, 1)
 	}
 }
@@ -28,7 +28,7 @@ func TestPart2Answer(t *testing.T) {
 func BenchmarkPart2(b *testing.B) {
 	inputString := loadInputString()
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		gatherOutputs(inputString, 2)
 	}
 }
@@ -42,7 +42,7 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }

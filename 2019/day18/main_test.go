@@ -138,13 +138,13 @@ func ExampleMain() {
 }
 
 func BenchmarkPart1(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v := loadMap("input.txt")
 		v.collectKeys()
 	}
 }
 func BenchmarkPart1Reduced(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v := loadMap("input.txt")
 		v.reduce()
 		v.collectKeys()
@@ -152,14 +152,14 @@ func BenchmarkPart1Reduced(b *testing.B) {
 }
 
 func BenchmarkPart2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v := loadMap("input2.txt")
 		v.collectKeys()
 	}
 }
 
 func BenchmarkPart2Reduced(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v := loadMap("input2.txt")
 		v.reduce()
 		v.collectKeys()
@@ -168,7 +168,7 @@ func BenchmarkPart2Reduced(b *testing.B) {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }

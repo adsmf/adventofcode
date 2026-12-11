@@ -40,7 +40,7 @@ func TestPart2Examples(t *testing.T) {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
@@ -48,7 +48,7 @@ func BenchmarkMain(b *testing.B) {
 func BenchmarkPart1(b *testing.B) {
 	lines := utils.ReadInputLines("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part1(lines)
 	}
 }
@@ -56,7 +56,7 @@ func BenchmarkPart1(b *testing.B) {
 func BenchmarkPart2(b *testing.B) {
 	lines := utils.ReadInputLines("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part2(lines[1])
 	}
 }

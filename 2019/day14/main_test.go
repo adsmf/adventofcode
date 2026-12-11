@@ -47,7 +47,7 @@ func ExampleMain() {
 func BenchmarkPart1(b *testing.B) {
 	reactions := loadInput("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		calculateRequired(chemicalQuantity{"FUEL", 1}, reactions, surplusMap{})
 	}
 }
@@ -55,14 +55,14 @@ func BenchmarkPart1(b *testing.B) {
 func BenchmarkPart2(b *testing.B) {
 	reactions := loadInput("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		calcMaxHold(1000000000000, reactions)
 	}
 }
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }

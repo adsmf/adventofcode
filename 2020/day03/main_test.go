@@ -12,20 +12,20 @@ func ExampleMain() {
 }
 
 func BenchmarkMain(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part1()
 		part2()
 	}
 }
 
 func BenchmarkPart1alt(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part1()
 	}
 }
 
 func BenchmarkPart2alt(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part2()
 	}
 }

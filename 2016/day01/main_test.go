@@ -37,7 +37,7 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
@@ -45,7 +45,7 @@ func BenchmarkMain(b *testing.B) {
 func BenchmarkPart1(b *testing.B) {
 	inputBytes, _ := ioutil.ReadFile("input.txt")
 	route := load(string(inputBytes))
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part1(route)
 	}
 }
@@ -53,7 +53,7 @@ func BenchmarkPart1(b *testing.B) {
 func BenchmarkPart2(b *testing.B) {
 	inputBytes, _ := ioutil.ReadFile("input.txt")
 	route := load(string(inputBytes))
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part2(route)
 	}
 }

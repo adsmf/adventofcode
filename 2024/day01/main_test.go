@@ -11,7 +11,7 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
@@ -29,7 +29,7 @@ func BenchmarkAlternatives(b *testing.B) {
 
 	for _, method := range methods {
 		b.Run(method.name, func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				method.fn()
 			}
 		})

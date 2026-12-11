@@ -35,41 +35,41 @@ func TestAlternatives(t *testing.T) {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
 
 func BenchmarkRing(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		runSimRing()
 	}
 }
 
 func BenchmarkSims(b *testing.B) {
 	b.Run("circular", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			runSim()
 		}
 	})
 	b.Run("slice", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			runSimSlice()
 		}
 	})
 	b.Run("noPreallocate", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			runSimNoPreallocate()
 		}
 	})
 	b.Run("noAppend", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			runSimNoAppend()
 		}
 	})
 	b.Run("ring", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			runSimRing()
 		}
 	})

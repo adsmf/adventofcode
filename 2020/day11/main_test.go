@@ -13,7 +13,7 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
@@ -22,7 +22,7 @@ func BenchmarkPart1(b *testing.B) {
 	floorplan := load("input.txt")
 	benchmark = true
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		seatLife(floorplan, false)
 	}
 }
@@ -31,7 +31,7 @@ func BenchmarkPart2(b *testing.B) {
 	floorplan := load("input.txt")
 	benchmark = true
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		seatLife(floorplan, true)
 	}
 }

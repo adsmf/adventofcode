@@ -16,7 +16,7 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
@@ -41,17 +41,17 @@ func TestAlternatives(t *testing.T) {
 
 func BenchmarkGrids(b *testing.B) {
 	b.Run("map", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			loadInputMap()
 		}
 	})
 	b.Run("slice", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			loadInputSlice()
 		}
 	})
 	b.Run("array", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			loadInputArray()
 		}
 	})
@@ -61,12 +61,12 @@ func BenchmarkOptions(b *testing.B) {
 	dX := 109
 	dY := 129
 	b.Run("math", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			_ = int(math.Max(math.Abs(float64(dX)), math.Abs(float64(dY))))
 		}
 	})
 	b.Run("func", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			_ = max(abs(dX), abs(dY))
 		}
 	})

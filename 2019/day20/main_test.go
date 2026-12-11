@@ -79,14 +79,14 @@ func ExampleMain() {
 }
 
 func BenchmarkPart1(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		m := loadMap("input.txt")
 		m.solve()
 	}
 }
 
 func BenchmarkPart1Reduced(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		m := loadMap("input.txt")
 		m.reduce()
 		m.solve()
@@ -94,7 +94,7 @@ func BenchmarkPart1Reduced(b *testing.B) {
 }
 
 func BenchmarkPart2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		m := loadMap("input.txt")
 		m.recursive = true
 		m.solve()
@@ -102,7 +102,7 @@ func BenchmarkPart2(b *testing.B) {
 }
 
 func BenchmarkPart2Reduced(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		m := loadMap("input.txt")
 		m.reduce()
 		m.recursive = true
@@ -112,7 +112,7 @@ func BenchmarkPart2Reduced(b *testing.B) {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }

@@ -13,19 +13,19 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
 
 func BenchmarkPart1(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part1()
 	}
 }
 
 func BenchmarkPart2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part2()
 	}
 }
@@ -33,7 +33,7 @@ func BenchmarkPart2(b *testing.B) {
 func BenchmarkHashSprint(b *testing.B) {
 	hands := load("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		hands.hashSprint()
 	}
 }
@@ -41,7 +41,7 @@ func BenchmarkHashSprint(b *testing.B) {
 func BenchmarkHashScore(b *testing.B) {
 	hands := load("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		hands.hashScore()
 	}
 }
@@ -49,7 +49,7 @@ func BenchmarkHashScore(b *testing.B) {
 func BenchmarkHashByteSlice(b *testing.B) {
 	hands := load("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		hands.hashFromByteSlice()
 	}
 }
@@ -57,7 +57,7 @@ func BenchmarkHashByteSlice(b *testing.B) {
 func BenchmarkHashBuffer(b *testing.B) {
 	hands := load("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		hands.hashByteBuffer()
 	}
 }
@@ -65,7 +65,7 @@ func BenchmarkHashBuffer(b *testing.B) {
 func BenchmarkHashCombine(b *testing.B) {
 	hands := load("input.txt")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		hands.hashCombine()
 	}
 }

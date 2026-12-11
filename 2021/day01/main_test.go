@@ -13,7 +13,7 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
@@ -21,19 +21,19 @@ func BenchmarkMain(b *testing.B) {
 func BenchmarkFindIncreasesMultiPass(b *testing.B) {
 	depths := getDepths()
 	b.Run("part1", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			findIncreases(1, depths)
 		}
 	})
 	b.Run("part2", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			findIncreases(1, depths)
 		}
 	})
 }
 
 func BenchmarkGetDepths(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		getDepths()
 	}
 }

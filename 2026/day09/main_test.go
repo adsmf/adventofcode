@@ -15,7 +15,7 @@ func ExampleMain() {
 
 func TestPart1Examples(t *testing.T) {
 	tests := []struct {
-		file string
+		file        string
 		want, want2 int
 	}{
 		{"example1.txt", 290521, 662985},
@@ -41,7 +41,7 @@ func TestPart1Examples(t *testing.T) {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }

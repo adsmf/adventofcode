@@ -13,26 +13,26 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
 
 func BenchmarkLoad(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		loadInput()
 	}
 }
 func BenchmarkP1(b *testing.B) {
 	g := loadInput()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part1(g)
 	}
 }
 
 func BenchmarkP2(b *testing.B) {
 	g := loadInput()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part2(g)
 	}
 }

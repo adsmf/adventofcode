@@ -24,13 +24,13 @@ func BenchmarkMain(b *testing.B) {
 }
 
 // func BenchmarkPart1(b *testing.B) {
-// 	for i := 0; i < b.N; i++ {
+// 	for b.Loop() {
 // 		part1()
 // 	}
 // }
 
 // func BenchmarkPart2(b *testing.B) {
-// 	for i := 0; i < b.N; i++ {
+// 	for b.Loop() {
 // 		part2()
 // 	}
 // }

@@ -21,25 +21,25 @@ func TestReimplementations(t *testing.T) {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
 
 func BenchmarkFast(b *testing.B) {
 	b.Run("ParseInput", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			parseInputInts()
 		}
 	})
 	ints, bitlen := parseInputInts()
 	b.Run("P1", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			part1(ints, bitlen)
 		}
 	})
 	b.Run("P2", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			part2(ints, bitlen)
 		}
 	})
@@ -47,12 +47,12 @@ func BenchmarkFast(b *testing.B) {
 
 func BenchmarkInitial(b *testing.B) {
 	b.Run("P1", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			part1initial()
 		}
 	})
 	b.Run("P2", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
 			part2initial()
 		}
 	})

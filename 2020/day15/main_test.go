@@ -41,7 +41,7 @@ func TestExamples(t *testing.T) {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
@@ -50,7 +50,7 @@ func BenchmarkPart1(b *testing.B) {
 	input, _ := ioutil.ReadFile("input.txt")
 	numbers := utils.GetInts(string(input))
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		play(numbers, 2020)
 	}
 }
@@ -59,7 +59,7 @@ func BenchmarkPart2(b *testing.B) {
 	input, _ := ioutil.ReadFile("input.txt")
 	numbers := utils.GetInts(string(input))
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		play(numbers, 30000000)
 	}
 }

@@ -59,20 +59,20 @@ func ExampleMain() {
 }
 
 func BenchmarkPart1V2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part1()
 	}
 }
 
 func BenchmarkPart2V2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		part2()
 	}
 }
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }

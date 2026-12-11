@@ -12,35 +12,35 @@ func ExampleMain() {
 
 func BenchmarkMain(b *testing.B) {
 	benchmark = true
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		main()
 	}
 }
 
 func BenchmarkFindLoop(b *testing.B) {
 	doorPublic := 19452773
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		findLoop(doorPublic)
 	}
 }
 
 func BenchmarkFindLoopBSGS(b *testing.B) {
 	doorPublic := 19452773
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		findLoopBSGS(doorPublic)
 	}
 }
 
 func BenchmarkGenKey(b *testing.B) {
 	cPub, dLoop := 12232269, 5882067
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		genKey(cPub, dLoop)
 	}
 }
 
 func BenchmarkGenKeyBig(b *testing.B) {
 	cPub, dLoop := 12232269, 5882067
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		genKeyBig(cPub, dLoop)
 	}
 }
