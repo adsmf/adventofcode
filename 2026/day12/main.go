@@ -28,15 +28,16 @@ func solve(in []byte) int {
 }
 
 type schematic struct {
-	rooms      [roomAlloc]room
-	doors      [roomAlloc]matrix
-	doorsNext  [roomAlloc]matrix
-	ids        []byte
-	stable     bool
-	width      int
-	dist       []int
-	queued     []bool
-	open, next []int
+	rooms         [roomAlloc]room
+	doors         [roomAlloc]matrix
+	doorsNext     [roomAlloc]matrix
+	ids           []byte
+	stable        bool
+	width         int
+	neighbourDoor []int
+	dist          []int
+	queued        []bool
+	open, next    []int
 }
 
 func (s *schematic) load(in []byte) {
@@ -63,6 +64,13 @@ func (s *schematic) load(in []byte) {
 	}
 	s.dist = make([]int, s.width*s.width*sideAlloc)
 	s.queued = make([]bool, len(s.dist))
+	s.neighbourDoor = make([]int, len(s.dist))
+	for node := range s.neighbourDoor {
+		s.neighbourDoor[node] = -1
+		if n, ok := s.neighbour(node/sideAlloc, direction(node%sideAlloc)); ok {
+			s.neighbourDoor[node] = n*sideAlloc + node%sideAlloc ^ 1
+		}
+	}
 }
 
 func (s *schematic) expand() {
@@ -171,8 +179,8 @@ func (s *schematic) settle(recursive []byte) {
 					s.push(cell*sideAlloc+exit, d+cost)
 				}
 			}
-			if n, ok := s.neighbour(cell, side); ok {
-				s.push(n*sideAlloc+int(side^1), d+1)
+			if n := s.neighbourDoor[node]; n >= 0 {
+				s.push(n, d+1)
 			}
 		}
 	}
