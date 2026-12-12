@@ -35,11 +35,14 @@ type schematic struct {
 	roomCount     int
 	stable        bool
 	width         int
-	neighbourDoor [nodeAlloc]int
+	neighbourDoor [nodeAlloc]int16
 	dist          [nodeAlloc]int
-	queued        [nodeAlloc]bool
-	open, next    [nodeAlloc]int
+	queue         [nodeAlloc]bool
+	open, next    [nodeAlloc]int16
 	pending       int
+	prev          [nodeAlloc]int16
+	steps         [stepAlloc]step
+	stepCount     int
 }
 
 func (s *schematic) load(in []byte) {
@@ -75,58 +78,123 @@ func (s *schematic) load(in []byte) {
 	for node := range s.width * s.width * sideAlloc {
 		s.neighbourDoor[node] = -1
 		if n, ok := s.neighbour(node/sideAlloc, direction(node%sideAlloc)); ok {
-			s.neighbourDoor[node] = n*sideAlloc + node%sideAlloc ^ 1
+			s.neighbourDoor[node] = int16(n*sideAlloc + node%sideAlloc ^ 1)
 		}
 	}
 }
 
 func (s *schematic) expand() {
+	if !s.stable {
+		s.stable = true
+		for id := range byte(s.roomCount) {
+			loopFree, sameShape := s.survey(id)
+			s.rooms[id].loopFree = loopFree
+			s.stable = s.stable && sameShape
+		}
+	}
 	for id := range byte(s.roomCount) {
+		if s.rooms[id].pinned {
+			s.doorsNext[id] = s.replay(id)
+			continue
+		}
 		s.doorsNext[id] = s.doorCosts(id)
 	}
-	s.stable = s.stable || s.sameShape()
 	s.doors, s.doorsNext = s.doorsNext, s.doors
 }
 
 func (s *schematic) doorCosts(id byte) matrix {
-	m := matrix{}
-	for from := dirUp; from <= dirRight; from++ {
-		for to := from + 1; to <= dirRight; to++ {
-			m[from][to], m[to][from] = unreachable, unreachable
-		}
-	}
+	r := &s.rooms[id]
+	m := isolated()
 	for from := dirUp; from < dirRight; from++ {
 		if s.stable && !s.doors[id].linksOnward(from) {
 			continue
 		}
 		s.reset()
-		s.push(s.port(from), 0)
-		s.settle(s.rooms[id].recursive[:])
+		s.push(s.port(from), -1, 0)
+		s.settle(r.recursive[:])
 		for to := from + 1; to <= dirRight; to++ {
 			m[from][to] = s.dist[s.port(to)]
 			m[to][from] = m[from][to]
+			if s.stable && r.loopFree && m[from][to] != unreachable {
+				s.record(id, from, to)
+			}
+		}
+	}
+	r.pinned = s.stable && r.loopFree
+	return m
+}
+
+func (s *schematic) record(id byte, from, to direction) {
+	r := &s.rooms[id]
+	route := &r.routes[from][to]
+	route.start = int16(s.stepCount)
+	start := s.port(from)
+	for node := s.port(to); node != start; node = int(s.prev[node]) {
+		prev := int(s.prev[node])
+		if prev/sideAlloc != node/sideAlloc {
+			route.crossings++
+			continue
+		}
+		s.steps[s.stepCount] = step{r.recursive[node/sideAlloc], direction(prev % sideAlloc), direction(node % sideAlloc)}
+		s.stepCount++
+	}
+	route.end = int16(s.stepCount)
+}
+
+func (s *schematic) replay(id byte) matrix {
+	m := isolated()
+	for from := dirUp; from < dirRight; from++ {
+		for to := from + 1; to <= dirRight; to++ {
+			if s.doors[id][from][to] == unreachable {
+				continue
+			}
+			route := &s.rooms[id].routes[from][to]
+			cost := int(route.crossings)
+			for _, st := range s.steps[route.start:route.end] {
+				cost += s.doors[st.id][st.from][st.to]
+			}
+			m[from][to], m[to][from] = cost, cost
 		}
 	}
 	return m
 }
 
-func (s *schematic) sameShape() bool {
-	for id := range byte(s.roomCount) {
-		for from := dirUp; from <= dirRight; from++ {
-			for to := dirUp; to <= dirRight; to++ {
-				if (s.doors[id][from][to] == unreachable) != (s.doorsNext[id][from][to] == unreachable) {
-					return false
-				}
+func (s *schematic) survey(id byte) (loopFree, sameShape bool) {
+	cells := s.width * s.width
+	g := groups{}
+	for i := range cells * sideAlloc {
+		g[i] = int16(i)
+	}
+	recursive := &s.rooms[id].recursive
+	loopFree = true
+	for node := range cells * sideAlloc {
+		cell, side := node/sideAlloc, direction(node%sideAlloc)
+		inner := &s.doors[recursive[cell]]
+		for other := dirUp; other < side; other++ {
+			if inner[other][side] != unreachable {
+				loopFree = g.join(node, cell*sideAlloc+int(other)) && loopFree
+				break
+			}
+		}
+		if n := int(s.neighbourDoor[node]); n > node {
+			loopFree = g.join(node, n) && loopFree
+		}
+	}
+	for from := dirUp; from < dirRight; from++ {
+		for to := from + 1; to <= dirRight; to++ {
+			linked := g.root(s.port(from)) == g.root(s.port(to))
+			if linked != (s.doors[id][from][to] != unreachable) {
+				return loopFree, false
 			}
 		}
 	}
-	return true
+	return loopFree, true
 }
 
 func (s *schematic) traverse() int {
 	s.reset()
 	for row := range s.width {
-		s.push(row*s.width*sideAlloc+int(dirLeft), 0)
+		s.push(row*s.width*sideAlloc+int(dirLeft), -1, 0)
 	}
 	s.settle(s.rooms[s.roomIndex[topRoom]].recursive[:])
 	best := unreachable
@@ -161,14 +229,15 @@ func (s *schematic) reset() {
 	}
 }
 
-func (s *schematic) push(node, d int) {
+func (s *schematic) push(node, from, d int) {
 	if d >= s.dist[node] {
 		return
 	}
 	s.dist[node] = d
-	if !s.queued[node] {
-		s.queued[node] = true
-		s.next[s.pending] = node
+	s.prev[node] = int16(from)
+	if !s.queue[node] {
+		s.queue[node] = true
+		s.next[s.pending] = int16(node)
 		s.pending++
 	}
 }
@@ -178,18 +247,19 @@ func (s *schematic) settle(recursive []byte) {
 	for s.pending > 0 {
 		open = append(open[:0], s.next[:s.pending]...)
 		s.pending = 0
-		for _, node := range open {
-			s.queued[node] = false
+		for _, n16 := range open {
+			node := int(n16)
+			s.queue[node] = false
 			cell, side := node/sideAlloc, direction(node%sideAlloc)
 			d := s.dist[node]
 			inner := &s.doors[recursive[cell]][side]
 			for exit, cost := range inner {
 				if cost != unreachable {
-					s.push(cell*sideAlloc+exit, d+cost)
+					s.push(cell*sideAlloc+exit, node, d+cost)
 				}
 			}
 			if n := s.neighbourDoor[node]; n >= 0 {
-				s.push(n, d+1)
+				s.push(int(n), node, d+1)
 			}
 		}
 	}
@@ -217,12 +287,15 @@ type room struct {
 	recursive [gridAlloc]byte
 	mundane   [gridAlloc]byte
 	width     int
+	routes    [sideAlloc][sideAlloc]route
+	loopFree  bool
+	pinned    bool
 }
 
 func (r *room) mundaneCosts() matrix {
-	m := matrix{}
+	m := isolated()
 	var dist, openBuf, nextBuf [gridAlloc]int
-	for from := dirUp; from <= dirRight; from++ {
+	for from := dirUp; from < dirRight; from++ {
 		for i := range r.width * r.width {
 			dist[i] = unreachable
 		}
@@ -241,8 +314,9 @@ func (r *room) mundaneCosts() matrix {
 			}
 			open, next = next, open[0:0]
 		}
-		for to := dirUp; to <= dirRight; to++ {
+		for to := from + 1; to <= dirRight; to++ {
 			m[from][to] = dist[r.door(to)]
+			m[to][from] = m[from][to]
 		}
 	}
 	return m
@@ -282,6 +356,16 @@ func (r *room) step(pos int, dir direction) (int, bool) {
 
 type matrix [sideAlloc][sideAlloc]int
 
+func isolated() matrix {
+	m := matrix{}
+	for from := dirUp; from <= dirRight; from++ {
+		for to := from + 1; to <= dirRight; to++ {
+			m[from][to], m[to][from] = unreachable, unreachable
+		}
+	}
+	return m
+}
+
 func (m *matrix) linksOnward(from direction) bool {
 	for to := from + 1; to <= dirRight; to++ {
 		if m[from][to] != unreachable {
@@ -289,6 +373,32 @@ func (m *matrix) linksOnward(from direction) bool {
 		}
 	}
 	return false
+}
+
+type route struct{ start, end, crossings int16 }
+
+type step struct {
+	id       byte
+	from, to direction
+}
+
+type groups [nodeAlloc]int16
+
+func (g *groups) root(n int) int {
+	for int(g[n]) != n {
+		g[n] = g[g[n]]
+		n = int(g[n])
+	}
+	return n
+}
+
+func (g *groups) join(a, b int) bool {
+	ra, rb := g.root(a), g.root(b)
+	if ra == rb {
+		return false
+	}
+	g[ra] = int16(rb)
+	return true
 }
 
 type direction uint8
@@ -307,6 +417,7 @@ const (
 	gridSize    = 19
 	gridAlloc   = gridSize * gridSize
 	nodeAlloc   = gridAlloc * sideAlloc
+	stepAlloc   = 4096
 	expansions  = 8
 	topRoom     = 'T'
 	unreachable = math.MaxInt
