@@ -31,41 +31,48 @@ type schematic struct {
 	rooms         [roomAlloc]room
 	doors         [roomAlloc]matrix
 	doorsNext     [roomAlloc]matrix
-	ids           []byte
+	roomIndex     [charAlloc]byte
+	roomCount     int
 	stable        bool
 	width         int
-	neighbourDoor []int
-	dist          []int
-	queued        []bool
-	open, next    []int
+	neighbourDoor [nodeAlloc]int
+	dist          [nodeAlloc]int
+	queued        [nodeAlloc]bool
+	open, next    [nodeAlloc]int
+	pending       int
 }
 
 func (s *schematic) load(in []byte) {
 	var cur *room
-	inMundane := false
+	inMundane, row := false, 0
 	utils.EachLine(in, func(index int, line []byte) (done bool) {
 		switch {
 		case len(line) == 0:
-			inMundane = cur != nil && len(cur.recursive) > 0
+			inMundane = cur != nil && row > 0
+			row = 0
 		case line[len(line)-1] == ':':
-			s.ids = append(s.ids, line[6])
-			cur = &s.rooms[line[6]]
+			s.roomIndex[line[6]] = byte(s.roomCount)
+			cur = &s.rooms[s.roomCount]
+			s.roomCount++
 		case inMundane:
 			cur.width = len(line)
-			cur.mundane = append(cur.mundane, line...)
+			copy(cur.mundane[row*len(line):], line)
+			row++
 		default:
 			s.width = len(line)
-			cur.recursive = append(cur.recursive, line...)
+			copy(cur.recursive[row*len(line):], line)
+			row++
 		}
 		return
 	})
-	for _, id := range s.ids {
-		s.doors[id] = s.rooms[id].mundaneCosts()
+	for id := range s.roomCount {
+		r := &s.rooms[id]
+		for i, ch := range r.recursive[:s.width*s.width] {
+			r.recursive[i] = s.roomIndex[ch]
+		}
+		s.doors[id] = r.mundaneCosts()
 	}
-	s.dist = make([]int, s.width*s.width*sideAlloc)
-	s.queued = make([]bool, len(s.dist))
-	s.neighbourDoor = make([]int, len(s.dist))
-	for node := range s.neighbourDoor {
+	for node := range s.width * s.width * sideAlloc {
 		s.neighbourDoor[node] = -1
 		if n, ok := s.neighbour(node/sideAlloc, direction(node%sideAlloc)); ok {
 			s.neighbourDoor[node] = n*sideAlloc + node%sideAlloc ^ 1
@@ -74,7 +81,7 @@ func (s *schematic) load(in []byte) {
 }
 
 func (s *schematic) expand() {
-	for _, id := range s.ids {
+	for id := range byte(s.roomCount) {
 		s.doorsNext[id] = s.doorCosts(id)
 	}
 	s.stable = s.stable || s.sameShape()
@@ -94,7 +101,7 @@ func (s *schematic) doorCosts(id byte) matrix {
 		}
 		s.reset()
 		s.push(s.port(from), 0)
-		s.settle(s.rooms[id].recursive)
+		s.settle(s.rooms[id].recursive[:])
 		for to := from + 1; to <= dirRight; to++ {
 			m[from][to] = s.dist[s.port(to)]
 			m[to][from] = m[from][to]
@@ -104,7 +111,7 @@ func (s *schematic) doorCosts(id byte) matrix {
 }
 
 func (s *schematic) sameShape() bool {
-	for _, id := range s.ids {
+	for id := range byte(s.roomCount) {
 		for from := dirUp; from <= dirRight; from++ {
 			for to := dirUp; to <= dirRight; to++ {
 				if (s.doors[id][from][to] == unreachable) != (s.doorsNext[id][from][to] == unreachable) {
@@ -121,7 +128,7 @@ func (s *schematic) traverse() int {
 	for row := range s.width {
 		s.push(row*s.width*sideAlloc+int(dirLeft), 0)
 	}
-	s.settle(s.rooms[topRoom].recursive)
+	s.settle(s.rooms[s.roomIndex[topRoom]].recursive[:])
 	best := unreachable
 	for row := range s.width {
 		best = min(best, s.dist[((row+1)*s.width-1)*sideAlloc+int(dirRight)])
@@ -149,7 +156,7 @@ func (s *schematic) port(side direction) int {
 }
 
 func (s *schematic) reset() {
-	for i := range s.dist {
+	for i := range s.width * s.width * sideAlloc {
 		s.dist[i] = unreachable
 	}
 }
@@ -161,14 +168,16 @@ func (s *schematic) push(node, d int) {
 	s.dist[node] = d
 	if !s.queued[node] {
 		s.queued[node] = true
-		s.next = append(s.next, node)
+		s.next[s.pending] = node
+		s.pending++
 	}
 }
 
 func (s *schematic) settle(recursive []byte) {
-	open := s.open
-	for len(s.next) > 0 {
-		open, s.next = s.next, open[0:0]
+	open := s.open[:0]
+	for s.pending > 0 {
+		open = append(open[:0], s.next[:s.pending]...)
+		s.pending = 0
 		for _, node := range open {
 			s.queued[node] = false
 			cell, side := node/sideAlloc, direction(node%sideAlloc)
@@ -184,7 +193,6 @@ func (s *schematic) settle(recursive []byte) {
 			}
 		}
 	}
-	s.open = open
 }
 
 func (s *schematic) neighbour(cell int, dir direction) (int, bool) {
@@ -206,21 +214,21 @@ func (s *schematic) neighbour(cell int, dir direction) (int, bool) {
 }
 
 type room struct {
-	recursive []byte
-	mundane   []byte
+	recursive [gridAlloc]byte
+	mundane   [gridAlloc]byte
 	width     int
 }
 
 func (r *room) mundaneCosts() matrix {
 	m := matrix{}
-	dist := make([]int, len(r.mundane))
+	var dist, openBuf, nextBuf [gridAlloc]int
 	for from := dirUp; from <= dirRight; from++ {
-		for i := range dist {
+		for i := range r.width * r.width {
 			dist[i] = unreachable
 		}
 		start := r.door(from)
 		dist[start] = 0
-		open, next := []int{start}, []int{}
+		open, next := append(openBuf[:0], start), nextBuf[:0]
 		for len(open) > 0 {
 			for _, pos := range open {
 				for dir := dirUp; dir <= dirRight; dir++ {
@@ -294,7 +302,11 @@ const (
 
 const (
 	sideAlloc   = 4
-	roomAlloc   = 128
+	roomAlloc   = 64
+	charAlloc   = 128
+	gridSize    = 19
+	gridAlloc   = gridSize * gridSize
+	nodeAlloc   = gridAlloc * sideAlloc
 	expansions  = 8
 	topRoom     = 'T'
 	unreachable = math.MaxInt
